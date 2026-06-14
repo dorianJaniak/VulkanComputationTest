@@ -1,0 +1,41 @@
+#version 450 core
+
+layout (local_size_x = 1000, local_size_y = 1, local_size_z = 1) in;
+layout (binding = 0) buffer bufferIn
+{
+	uint vin[];
+};
+layout (binding = 1) buffer bufferOut
+{
+	uint vout[];
+};
+
+void main()
+{
+	uint barsCount = 100u;
+	float histMin = 0.0f;
+	float histMax = 400.0f;
+	float barWidth = (histMax - histMin) / float(barsCount);
+	uint index = gl_LocalInvocationIndex * 1000u;
+
+
+	uint partOut[100u];
+	for (uint i = 0u; i < barsCount; ++i)
+	{
+		partOut[i] = 0u;
+	}
+
+	for (uint i = 0u; i < 1000u; ++i)
+	{
+		uint vinVal = vin[index + i];
+		uint barIndex = uint(float((vinVal - histMin)) / barWidth);
+		barIndex = clamp(barIndex, 0u, barsCount - 1u);
+
+		partOut[barIndex] = partOut[barIndex] + 1u;
+	}
+
+	for (uint i = 0u; i < barsCount; ++i)
+	{
+		atomicAdd(vout[i], partOut[i]);
+	}
+}
